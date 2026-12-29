@@ -7,6 +7,11 @@ export const bookingsRouter = Router();
 const TICKET_RESERVE_DURATION = '10 minutes'
 // const TICKET_RESERVE_DURATION = '30 seconds' // testing purpose
 
+async function fakePayment(outcome: 'success' | 'failure') {
+    await new Promise(resolve => setTimeout(resolve, 1000)) // wait 1s
+    return outcome === 'success'
+}
+
 bookingsRouter.post("/reserve", async (req: Request, res: Response) => {
     const input = req.body as {
         userId: string;
@@ -162,3 +167,100 @@ bookingsRouter.get(`/:bookingId`, async (req: Request, res: Response) => {
     })
 })
 
+
+bookingsRouter.post(`/:bookingId/pay`, async (req: Request, res: Response) => {
+    const input = req.body as {
+        userId: string;
+        bookingId: string;
+        outcome: "success" | "failure" // simulating either sucessful or failedpayment
+    };
+
+
+    const { rows } = await pool.query(`
+            SELECT id, user_id, status, event_id
+            FROM bookings 
+            WHERE id = $1
+            `, [input.bookingId])
+
+    const booking = rows[0]
+    if (!booking) {
+        throw new HTTPError(404, "Booking not found")
+    }
+
+    if (booking.user_id !== input.userId) {
+        throw new HTTPError(422, "Booking does not belong to you")
+    }
+
+    // mark booking as processing only if at least one of the tickets hasn't expired
+    // "at least" is fine here since for a booking all tickets have the same reserved_until
+    const { rowCount } = await pool.query(`
+                UPDATE bookings
+                SET status = 'processing'
+                WHERE id = $1 AND user_id = $2 AND status = 'pending'
+                AND EXISTS (
+                    SELECT 1 
+                    FROM tickets
+                    WHERE booking_id = $1 AND status = 'reserved' AND reserved_until > now()
+                    )
+            `, [input.bookingId, input.userId])
+
+    // if two requests arrive at the same time for payment
+    // first one locks the row sets status to processing
+    // second request arrives, but it finds that status is now 'processing', not 'pending' so rowCount is 0, so throw the error
+    if (!rowCount) {
+        throw new HTTPError(409, "This booking has already expired or was already paid")
+    }
+
+    // simulate payment
+    // in real system, when the user click on pay button, it would just call this route
+    // backend sets up the payment intent with the price amount, passes in idempotency key and returns success response
+    // the frontend then redirects to the payment provider's payment page, completes the payment
+    // the provider then hits our webhook route. in that route the following code (after fakePayment) will run
+    const paymentSuccessful = await fakePayment(input.outcome)
+
+    let status: string;
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN")
+        if (paymentSuccessful) {
+            const { rowCount } = await client.query(`
+                        UPDATE tickets
+                        SET status = 'booked'
+                        WHERE booking_id = $1 AND status = 'reserved' AND reserved_until > now()
+                    `, [input.bookingId])
+
+            status = rowCount ? "confirmed" : "refund_required"
+        } else {
+            await client.query(`
+                    UPDATE tickets
+                    SET status = 'available', booking_id = NULL, reserved_until = NULL
+                    WHERE booking_id = $1 AND status = 'reserved'
+                `, [input.bookingId])
+
+            status = 'failed'
+        }
+
+        await client.query(`
+            UPDATE bookings
+            SET status = $1
+            WHERE id = $2
+        `, [status, input.bookingId])
+
+        await client.query("COMMIT")
+    } catch (error) {
+        client.query("ROLLBACK")
+        throw new HTTPError(422, "Could not complete booking")
+    } finally {
+        client.release()
+    }
+
+    res.json({
+        message: `Payment Processed`,
+        data: {
+            id: input.bookingId,
+            status
+        }
+    })
+
+})
