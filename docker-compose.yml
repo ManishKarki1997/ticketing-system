@@ -57,6 +57,14 @@ services:
     volumes:
       - drizzle_data:/app
 
+  k6:
+    image: grafana/k6:latest
+    container_name: k6
+    volumes:
+      - ./tests/load:/scripts
+    profiles:
+      - testing
+
 volumes:
   pgdata:
   drizzle_data:
