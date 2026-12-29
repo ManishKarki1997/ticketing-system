@@ -17,7 +17,7 @@ function TicketTierSeats({ tier, tickets }: Props) {
             </div>
 
             <div className='mt-4'>
-                <div className="flex items-center gap-4 flex-wrap">
+                <div className="flex items-center justify-center gap-4 flex-wrap">
                     {
                         tickets.map(ticket => (
                             <TicketSeat
