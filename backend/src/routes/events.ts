@@ -28,3 +28,26 @@ eventsRouter.get("/", async (req: Request, res: Response) => {
         nextCursor: rows.length > PAGE_SIZE ? { startsAt: last.starts_at, id: last.id } : null,
     })
 })
+
+eventsRouter.get("/:eventId", async (req: Request, res: Response) => {
+    const { eventId } = req.params
+
+    const { rows } = await pool.query(`
+            SELECT *
+            FROM events
+            WHERE id = $1::uuid
+        `, [eventId])
+
+
+    if (!rows[0]) {
+        return res.status(404).json({
+            message: "Event not found",
+            data: null
+        })
+    }
+
+    res.json({
+        message: "Event fetched successfully",
+        data: rows[0]
+    })
+})
