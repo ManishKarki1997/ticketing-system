@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { toast } from "../ui/toast";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useNavigate } from "react-router";
 
 type TierWithMaxTickets = Tier & { maximumTickets: number };
 
@@ -82,6 +83,7 @@ function TicketPicker({ isOpen, onClose, tiers, eventId }: Props) {
 
     const { data: user } = useCurrentUser()
     const queryClient = useQueryClient()
+    const navigate = useNavigate()
 
     const hasChosenAtLeastOneTicketQty = Object.keys(state).some(tierId => state[tierId] > 0)
 
@@ -125,7 +127,7 @@ function TicketPicker({ isOpen, onClose, tiers, eventId }: Props) {
             }))
                 .filter(item => item.quantity > 0)
 
-            await reserveMutation.mutateAsync({
+            const data = await reserveMutation.mutateAsync({
                 idempotencyKey,
                 eventId,
                 userId: user.id,
@@ -137,6 +139,7 @@ function TicketPicker({ isOpen, onClose, tiers, eventId }: Props) {
             })
 
             setIdempotencyKey(crypto.randomUUID())
+            navigate(`/bookings/${(data as { data: { id: string } })?.data?.id}`)
         } catch (error) {
             console.log("error", error)
             toast.add({
@@ -145,7 +148,7 @@ function TicketPicker({ isOpen, onClose, tiers, eventId }: Props) {
                 description: error instanceof Error ? error.message : "Something went wrong",
             })
         }
-    }, [eventId, hasChosenAtLeastOneTicketQty, idempotencyKey, reserveMutation, state, user])
+    }, [eventId, hasChosenAtLeastOneTicketQty, idempotencyKey, navigate, reserveMutation, state, user])
 
 
     return (
