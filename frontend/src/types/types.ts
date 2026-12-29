@@ -5,7 +5,7 @@ export type Event = {
     description: string;
     venue_name: string;
     venue_timezone: string;
-    starts_at: Date;
+    starts_at: string;
 }
 export type EventCursor = { startsAt: string; id: string; }
 export type EventsPage = { data: Event[]; nextCursor: EventCursor | null }

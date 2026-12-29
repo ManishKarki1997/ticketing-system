@@ -2,13 +2,29 @@ import { api } from '@/lib/api'
 import type { EventCursor, EventsPage } from '@/types/types'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
+import React from 'react';
+import { useInView } from "react-intersection-observer";
+import Countdown from '../countdown';
+import { formatDate } from '@/lib/date';
+
+const Loader = () => {
+    return <div
+        className='h-32 text-center border border-dashed py-4 px-4 rounded-lg'
+    >
+        <p className=' text-muted-foreground italic'>Loading...</p>
+    </div>
+}
 
 function EventsList() {
+    const { ref: loadMoreContainerRef, inView } = useInView({
+        threshold: 0,
+    });
 
     const {
         data,
         isPending,
-        error
+        error,
+        fetchNextPage
     } = useInfiniteQuery({
         queryKey: ['events'],
         queryFn: () => api<EventsPage>('/events'),
@@ -18,15 +34,19 @@ function EventsList() {
 
 
     const events = data?.pages?.flatMap(page => page.data) ?? []
-    const hasNextPage = data?.pages?.at(-1)?.nextCursor
+    const nextCursor = data?.pages?.at(-1)?.nextCursor
 
     const rowVirtualizer = useWindowVirtualizer({
-        count: events.length,
-        estimateSize: () => 60,
+        count: nextCursor ? events.length + 1 : events.length,
+        estimateSize: () => 70,
         gap: 20
     })
 
-
+    React.useEffect(() => {
+        if (inView && nextCursor) {
+            fetchNextPage()
+        }
+    }, [inView, nextCursor, fetchNextPage])
 
     return (
         <div
@@ -35,9 +55,14 @@ function EventsList() {
                 height: `${rowVirtualizer.getTotalSize()}px`,
             }}
         >
+            {
+                isPending && Array.from({ length: 4 }).map((_, idx) => (
+                    <Loader key={idx} />
+                ))
+            }
             {rowVirtualizer.getVirtualItems().map((virtualItem) => {
                 const event = events[virtualItem.index]
-                return (
+                return event?.id ? (
                     <div
                         className='absolute top-0 left-0 w-full z-1 cursor-pointer border border-border rounded-lg px-4 py-4'
                         key={virtualItem.key}
@@ -48,11 +73,25 @@ function EventsList() {
                     >
                         <div className=' flex items-center justify-between'>
                             <h4 className='font-semibold'>{event?.name}</h4>
-                            <p className='text-primary'>17 days 23 hours</p>
+
+                            <div>
+                                <p className='text-sm text-muted-foreground'>{formatDate(event.starts_at)}</p>
+                                <Countdown to={event.starts_at} className='text-primary' />
+                            </div>
                         </div>
                     </div>
-                )
+                ) :
+                    <div
+                        key={virtualItem.key}
+                        style={{
+                            height: `${virtualItem.size}px`,
+                            transform: `translateY(${virtualItem.start}px)`,
+                        }}
+                        className='h-32 text-center border border-dashed py-4 px-4 rounded-lg' ref={loadMoreContainerRef}>
+                        <p className=' text-muted-foreground italic'>Loading...</p>
+                    </div>
             })}
+
         </div>
     )
 }
