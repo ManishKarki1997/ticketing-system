@@ -1,19 +1,10 @@
-import { formatCountdown } from '@/lib/date';
-import React from 'react'
+import { useTimeLeft } from "@/hooks/use-time-left";
+import { formatCountdown } from "@/lib/date";
 
-function Countdown({ to, className }: { to: string, className?: string }) {
-    const [now, setNow] = React.useState(() => Date.now());
+function Countdown({ to, className }: { to: string; className?: string }) {
+    const msLeft = useTimeLeft(to);
 
-    React.useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), 1000)
-        return () => clearInterval(timer)
-    }, [])
-
-    return (
-        <div className={className}>
-            {formatCountdown(new Date(to).getTime() - now)}
-        </div>
-    )
+    return <div className={className}>{formatCountdown(msLeft) ?? "-"}</div>;
 }
 
-export default Countdown
+export default Countdown;

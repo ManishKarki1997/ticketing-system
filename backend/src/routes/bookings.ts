@@ -161,3 +161,4 @@ bookingsRouter.get(`/:bookingId`, async (req: Request, res: Response) => {
         }
     })
 })
+

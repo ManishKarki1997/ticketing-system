@@ -5,6 +5,14 @@ import { Link, useParams } from 'react-router';
 import { formatUsd } from '@/lib/money';
 import { Button } from '@/components/ui/button';
 import Countdown from '@/components/countdown';
+import { useTimeLeft } from '@/hooks/use-time-left';
+import { formatCountdown } from '@/lib/date';
+
+const ReservationExpiredComponent = () => {
+    return <div>
+        <p className='text-red-500'>Window to pay has expired. You will be refunded if your payment went through.</p>
+    </div>
+}
 
 function BookingPayment() {
     const { bookingId } = useParams();
@@ -13,6 +21,11 @@ function BookingPayment() {
         queryKey: ["bookings", { bookingId }],
         queryFn: () => api<{ data: BookingDetail }>(`/bookings/${bookingId}`),
     });
+
+
+    const reservedUntil = data?.data?.tickets[0].reserved_until // all tickets have the same reserved_until value for this booking
+    const msLeft = useTimeLeft(reservedUntil)
+    const isExpired = msLeft <= 0
 
     if (isPending) {
         return <div>
@@ -31,9 +44,7 @@ function BookingPayment() {
         );
     }
 
-    const booking = data.data
-    const reservedUntil = booking.tickets[0].reserved_until // all tickets have the same reserved_until value for this booking
-    const hasReservationExpired = new Date(reservedUntil).getTime() <= 0
+    const booking = data?.data
 
     return (
         <div className="mx-auto max-w-lg space-y-6">
@@ -48,16 +59,15 @@ function BookingPayment() {
                 </span>
             </div>
 
-            {
-                hasReservationExpired ? <div>
-                    <p className='text-red-500'>Window to pay has expired. You will be refunded if your payment went through.</p>
+            {isExpired ? (
+                <ReservationExpiredComponent />
+            ) : (
+                <div className="flex w-full items-center justify-center gap-2">
+                    <p className="font-medium">Pay within</p>
+                    <span className="...">{formatCountdown(msLeft)}</span>
                 </div>
-                    :
-                    <div className="flex items-center justify-center gap-2 w-full">
-                        <p className='font-medium'>Pay within</p>
-                        {reservedUntil && <Countdown className='bg-primary text-white px-2 py-1 rounded font-semibold font-mono' to={reservedUntil} />}
-                    </div>
-            }
+
+            )}
             <div className="rounded-lg border">
                 <ul className="divide-y">
                     {booking.tickets.map((ticket) => (

@@ -6,7 +6,7 @@ const formatter = new Intl.DateTimeFormat(undefined, {
 export const formatDate = (iso: string) => formatter.format(new Date(iso))
 
 export const formatCountdown = (ms: number) => {
-    if (ms <= 0) return `Started`
+    if (ms <= 0) return null
 
     const s = Math.floor(ms / 1000);
     const days = Math.floor(s / 86400);
