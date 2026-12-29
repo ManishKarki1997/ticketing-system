@@ -42,3 +42,17 @@ export type ReserveInput = {
     idempotencyKey: string;
     items: { tierId: string; quantity: number }[]
 }
+
+export type BookingDetail = {
+    id: string;
+    status: 'pending' | 'processing' | 'confirmed' | 'failed' | 'expired' | 'refund_required';
+    total_cents: number;
+    event_name: string;
+    event_id: string;
+    tickets: {
+        tier_name: string;
+        price_in_cents: number;
+        label: string;
+        reserved_until: string;
+    }[];
+};

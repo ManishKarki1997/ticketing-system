@@ -4,8 +4,8 @@ import { HTTPError } from "../lib/error";
 
 export const bookingsRouter = Router();
 
-// const TICKET_RESERVE_DURATION = '10 minutes'
-const TICKET_RESERVE_DURATION = '30 seconds' // testing purpose
+const TICKET_RESERVE_DURATION = '10 minutes'
+// const TICKET_RESERVE_DURATION = '30 seconds' // testing purpose
 
 bookingsRouter.post("/reserve", async (req: Request, res: Response) => {
     const input = req.body as {
@@ -126,3 +126,38 @@ bookingsRouter.post("/reserve", async (req: Request, res: Response) => {
         client.release();
     }
 });
+
+
+bookingsRouter.get(`/:bookingId`, async (req: Request, res: Response) => {
+    const { bookingId } = req.params
+
+    const { rows: bookingRows } = await pool.query(
+        `
+            SELECT bookings.id, status, total_cents, events.name as event_name, events.id as event_id
+            FROM bookings
+            JOIN events on events.id = bookings.event_id
+            WHERE bookings.id = $1
+            LIMIT 1
+        `, [bookingId]
+    )
+
+    if (!bookingRows[0]) {
+        throw new HTTPError(404, "Booking not found")
+    }
+
+    const { rows: tickets } = await pool.query(`
+        SELECT tiers.name as tier_name, tiers.price_in_cents, tickets.label, tickets.reserved_until
+        FROM tickets
+        JOIN tiers ON tiers.id = tickets.tier_id
+        WHERE tickets.booking_id = $1
+        ORDER BY tickets.label
+    `, [bookingId])
+
+    return res.json({
+        message: "Booking fetched successfully",
+        data: {
+            ...bookingRows[0],
+            tickets
+        }
+    })
+})
