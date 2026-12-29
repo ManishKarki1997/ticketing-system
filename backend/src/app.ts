@@ -1,16 +1,18 @@
-import { config } from "dotenv";
-import express, { Response } from "express";
-import helmet from "helmet";
 import compression from "compression";
 import cors from "cors";
+import { config } from "dotenv";
+import express, { type Response, ErrorRequestHandler } from "express";
+import { pool } from "./db/db";
 
 config();
 
 const app = express();
 const port = process.env.PORT || 8080;
 
-app.use(helmet());
 app.use(express.json());
+app.use(express.urlencoded({
+  extended: true
+}))
 app.use(compression());
 app.use(cors({
   methods: ["GET"],
@@ -22,6 +24,23 @@ app.use(cors({
 app.get("/", (_, res: Response) => {
   res.send("API running")
 })
+
+app.get("/db-check", async (_, res: Response) => {
+  await pool.query(`SELECT NOW()`)
+  return res.json({
+    message: "DB Running fine",
+  })
+})
+
+const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
+  console.error(error);
+  if (res.headersSent) {
+    return next(error);
+  }
+  res.status(500).json({ message: "Internal server error" });
+};
+
+app.use(errorHandler);
 
 app.listen(port, () => {
   console.log(
