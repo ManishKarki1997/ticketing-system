@@ -3,6 +3,7 @@ import cors from "cors";
 import { config } from "dotenv";
 import express, { type Response, ErrorRequestHandler } from "express";
 import { pool } from "./db/db";
+import { eventsRouter } from "./routes/events";
 
 config();
 
@@ -31,6 +32,8 @@ app.get("/db-check", async (_, res: Response) => {
     message: "DB Running fine",
   })
 })
+
+app.use("/api/v1/events", eventsRouter)
 
 const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   console.error(error);
