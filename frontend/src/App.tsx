@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 import { Route, Routes } from "react-router"
 import Layout from "./components/layout"
 import Home from "./pages/home"
-import EventsList from "./pages/events-list"
+import EventsListPage from "./pages/events-list"
 import EventDetail from "./pages/event-detail"
 
 export function App() {
@@ -10,7 +10,7 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
-        <Route path="events" element={<EventsList />} />
+        <Route path="events" element={<EventsListPage />} />
         <Route path="events/:eventId" element={<EventDetail />} />
         <Route path="*" element={<h1>Not found</h1>} />
       </Route>

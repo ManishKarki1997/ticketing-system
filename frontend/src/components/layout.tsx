@@ -7,7 +7,7 @@ function Layout() {
         <div className='h-full flex flex-col min-h-svh'>
             <Header />
 
-            <div className="p-6 bg-secondary h-full flex-1">
+            <div className="p-6 h-full flex-1">
                 <Outlet />
             </div>
         </div>
