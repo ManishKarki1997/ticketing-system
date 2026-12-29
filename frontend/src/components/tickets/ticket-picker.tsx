@@ -3,13 +3,18 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../ui/sheet";
 import { formatUsd } from "@/lib/money";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import type { Tier } from "@/types/types";
+import type { ReserveInput, Tier } from "@/types/types";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { toast } from "../ui/toast";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 type TierWithMaxTickets = Tier & { maximumTickets: number };
 
 type Props = {
     isOpen: boolean;
     onClose: () => void;
+    eventId: string;
     tiers: TierWithMaxTickets[];
 };
 
@@ -22,6 +27,7 @@ function TierPickerInput({
     value: number;
     onChange: (value: number) => void;
 }) {
+
     return (
         <div className="flex items-center justify-between gap-4">
             <div className="min-w-32">
@@ -66,10 +72,80 @@ function TierPickerInput({
     );
 }
 
-function TicketPicker({ isOpen, onClose, tiers }: Props) {
+
+function TicketPicker({ isOpen, onClose, tiers, eventId }: Props) {
+    const [idempotencyKey, setIdempotencyKey] = React.useState(() => crypto.randomUUID())
+
     const [state, setState] = React.useState(() =>
         Object.fromEntries(tiers.map((tier) => [tier.id, 0])),
     );
+
+    const { data: user } = useCurrentUser()
+    const queryClient = useQueryClient()
+
+    const hasChosenAtLeastOneTicketQty = Object.keys(state).some(tierId => state[tierId] > 0)
+
+
+    const reserveMutation = useMutation({
+        mutationFn: (input: ReserveInput) => api(`/bookings/reserve`, {
+            method: "POST",
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(input)
+        }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ["events", { eventId }, "tickets"],
+            })
+        }
+    })
+
+    const handleReserve = React.useCallback(async () => {
+        if (!user || user === undefined) {
+            toast.add({
+                type: "error",
+                title: "Could not determine user. Please refresh the page or clear local storage"
+            })
+            return
+        }
+
+        if (!hasChosenAtLeastOneTicketQty) {
+            toast.add({
+                type: "error",
+                title: "Please choose at least one ticket quantity from either of the available tiers"
+            })
+            return
+        }
+
+        try {
+            const items = Object.entries(state).map(([tierId, quantity]) => ({
+                tierId,
+                quantity,
+            }));
+
+            await reserveMutation.mutateAsync({
+                idempotencyKey,
+                eventId,
+                userId: user.id,
+                items
+            })
+
+            toast.add({
+                title: "Tickets Reserved Successfully",
+            })
+
+            setIdempotencyKey(crypto.randomUUID())
+        } catch (error) {
+            console.log("error", error)
+            toast.add({
+                type: "error",
+                title: "Couldn't reserve ticket",
+                description: error instanceof Error ? error.message : "Something went wrong",
+            })
+        }
+    }, [eventId, hasChosenAtLeastOneTicketQty, idempotencyKey, reserveMutation, state, user])
+
 
     return (
         <Sheet open={isOpen} onOpenChange={onClose}>
@@ -85,6 +161,7 @@ function TicketPicker({ isOpen, onClose, tiers }: Props) {
                             tier={tier}
                             value={state[tier.id]}
                             onChange={(count) => {
+                                setIdempotencyKey(crypto.randomUUID())
                                 setState((prev) => ({
                                     ...prev,
                                     [tier.id]: count,
@@ -93,7 +170,13 @@ function TicketPicker({ isOpen, onClose, tiers }: Props) {
                         />
                     ))}
 
-                    <Button className={"mt-8 w-full"}>Reserve</Button>
+                    <Button
+                        disabled={!hasChosenAtLeastOneTicketQty || reserveMutation.isPending}
+                        className={"mt-8 w-full"}
+                        onClick={() => {
+                            handleReserve()
+                        }}
+                    >Reserve</Button>
                 </div>
             </SheetContent>
         </Sheet>

@@ -4,6 +4,8 @@ import { config } from "dotenv";
 import express, { type Response, ErrorRequestHandler } from "express";
 import { pool } from "./db/db";
 import { eventsRouter } from "./routes/events";
+import { bookingsRouter } from "./routes/bookings";
+import { usersRouter } from "./routes/users";
 
 config();
 
@@ -34,13 +36,15 @@ app.get("/db-check", async (_, res: Response) => {
 })
 
 app.use("/api/v1/events", eventsRouter)
+app.use("/api/v1/bookings", bookingsRouter)
+app.use("/api/v1/users", usersRouter)
 
 const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   console.error(error);
   if (res.headersSent) {
     return next(error);
   }
-  res.status(500).json({ message: "Internal server error" });
+  res.status(500).json({ message: error?.message || "Internal server error" });
 };
 
 app.use(errorHandler);

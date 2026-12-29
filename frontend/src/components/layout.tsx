@@ -3,6 +3,7 @@ import Header from './header'
 import { Outlet } from 'react-router'
 
 function Layout() {
+
     return (
         <div className='h-full flex flex-col min-h-svh'>
             <Header />

@@ -35,3 +35,10 @@ export type EventTickets = {
     data: Ticket[];
     message: string
 }
+
+export type ReserveInput = {
+    userId: string;
+    eventId: string;
+    idempotencyKey: string;
+    items: { tierId: string; quantity: number }[]
+}

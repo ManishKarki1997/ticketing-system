@@ -96,9 +96,10 @@ function EventDetailPage() {
             </div>
 
             <TicketPicker
+                eventId={event.id}
                 tiers={(event.tiers || []).map((t) => ({
                     ...t,
-                    maximumTickets: ticketsByTier[t.id]?.length || 0,
+                    maximumTickets: ticketsByTier[t.id]?.filter(ticket => ticket.ticket_status === 'available')?.length || 0,
                 }))}
                 isOpen={isPickerOpen}
                 onClose={() => setIsPickerOpen(false)}
