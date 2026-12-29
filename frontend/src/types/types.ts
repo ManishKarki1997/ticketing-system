@@ -17,7 +17,19 @@ export type Tier = {
     price_in_cents: number;
 }
 
+export type Ticket = {
+    tier_id: string;
+    label: string;
+    ticket_status: "available" | "reserved" | "booked"
+}
+
+
 export type EventDetail = {
-    data: Event;
+    data: Event & { tiers: Tier[] };
+    message: string
+}
+
+export type EventTickets = {
+    data: Ticket[];
     message: string
 }

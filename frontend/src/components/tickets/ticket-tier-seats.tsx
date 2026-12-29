@@ -1,9 +1,24 @@
-import type { Tier } from '@/types/types'
+import { formatUsd } from '@/lib/money';
+import type { Ticket, Tier } from '@/types/types'
 import React from 'react'
 
-function TicketTierSeats({ tier }: { tier: Pick<Tier, 'name' | 'price_in_cents' | 'id'> }) {
+type Props = {
+    tier: Tier;
+    tickets: Ticket[]
+}
+
+function TicketTierSeats({ tier, tickets }: Props) {
     return (
-        <div>{tier.name}</div>
+        <div>
+            <div className='flex items-center gap-4'>
+                <h3 className='font-semibold text-lg'>{tier.name}</h3>
+                <p className='font-mono text-primary font-semibold'>{formatUsd(tier.price_in_cents || 0)}</p>
+            </div>
+
+            <div className='mt-4'>
+
+            </div>
+        </div>
     )
 }
 

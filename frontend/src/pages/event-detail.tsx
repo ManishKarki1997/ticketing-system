@@ -7,6 +7,8 @@ import { useQuery } from '@tanstack/react-query'
 import React from 'react'
 import { Link, useParams } from 'react-router'
 
+const TIERS = ['VIP', 'Front Row', 'GA'] // fixed, problem statement
+
 function EventDetailPage() {
     const { eventId } = useParams()
     const {
@@ -18,7 +20,25 @@ function EventDetailPage() {
         queryFn: () => api<EventDetail>(`/events/${eventId}`)
     })
 
-    console.log("event data ", data)
+    const {
+        data: eventTicketsData,
+        isPending: isPendingEventTickets,
+        error: eventTicketSeError
+    } = useQuery({
+        queryKey: ['events', { eventId }, 'tickets'],
+        queryFn: () => api<EventDetail>(`/events/${eventId}/tickets`),
+        enabled: !!data?.data
+    })
+
+    const eventTickets = eventTicketsData?.data || []
+
+    const ticketsByTier = React.useMemo(
+        () => Object.groupBy(eventTicketsData?.data ?? [], (t) => t.tier_id),
+        [eventTicketsData]
+    )
+
+    console.log("eventTickets", eventTickets)
+    console.log("eventTiticketsByTierckets", ticketsByTier)
 
     if (isPending) {
         return <div>
@@ -52,8 +72,14 @@ function EventDetailPage() {
                 </div>
             </div>
 
-            <div>
-                {/* <TicketTierSeats/> */}
+            <div className='mt-8'>
+                {event.tiers.map((tier) => (
+                    <TicketTierSeats
+                        key={tier.id}
+                        tier={tier}
+                        tickets={ticketsByTier[tier.id] ?? []}
+                    />
+                ))}
             </div>
         </div>
     )

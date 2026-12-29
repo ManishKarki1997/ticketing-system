@@ -46,8 +46,43 @@ eventsRouter.get("/:eventId", async (req: Request, res: Response) => {
         })
     }
 
+    const { rows: tiers } = await pool.query(
+        `SELECT id, name, price_in_cents
+        FROM tiers
+        WHERE event_id = $1
+        ORDER BY price_in_cents DESC`,
+        [eventId]
+    )
+
+
     res.json({
         message: "Event fetched successfully",
-        data: rows[0]
+        data: { ...rows[0], tiers }
+    })
+})
+
+eventsRouter.get("/:eventId/tickets", async (req: Request, res: Response) => {
+    const { eventId } = req.params
+
+    const { rows } = await pool.query(`
+            SELECT 
+                tiers.id as tier_id,
+                tiers.name as tier_name,
+                tiers.price_in_cents as tier_price_in_cents,
+                tickets.label as ticket_label,
+                CASE
+                    WHEN tickets.status = 'reserved' AND tickets.reserved_until < now()
+                        THEN 'available'
+                    ELSE tickets.status
+                END AS ticket_status
+            FROM tickets
+            JOIN tiers on tiers.id = tickets.tier_id
+            WHERE tiers.event_id = $1
+            ORDER BY tiers.price_in_cents DESC, tickets.label
+        `, [eventId])
+
+    res.json({
+        message: "Event tickets fetched successfully",
+        data: rows
     })
 })
