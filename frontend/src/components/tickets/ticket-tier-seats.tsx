@@ -1,6 +1,7 @@
 import { formatUsd } from '@/lib/money';
 import type { Ticket, Tier } from '@/types/types'
 import React from 'react'
+import TicketSeat from './ticket-seat';
 
 type Props = {
     tier: Tier;
@@ -16,7 +17,16 @@ function TicketTierSeats({ tier, tickets }: Props) {
             </div>
 
             <div className='mt-4'>
-
+                <div className="flex items-center gap-4 flex-wrap">
+                    {
+                        tickets.map(ticket => (
+                            <TicketSeat
+                                key={ticket.ticket_id}
+                                ticket={ticket}
+                            />
+                        ))
+                    }
+                </div>
             </div>
         </div>
     )

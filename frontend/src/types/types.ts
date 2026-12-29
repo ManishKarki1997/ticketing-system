@@ -18,6 +18,8 @@ export type Tier = {
 }
 
 export type Ticket = {
+    ticket_id: string;
+    ticket_label: string;
     tier_id: string;
     label: string;
     ticket_status: "available" | "reserved" | "booked"

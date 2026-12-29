@@ -70,6 +70,7 @@ eventsRouter.get("/:eventId/tickets", async (req: Request, res: Response) => {
                 tiers.name as tier_name,
                 tiers.price_in_cents as tier_price_in_cents,
                 tickets.label as ticket_label,
+                tickets.id as ticket_id,
                 CASE
                     WHEN tickets.status = 'reserved' AND tickets.reserved_until < now()
                         THEN 'available'

@@ -33,12 +33,11 @@ function EventDetailPage() {
     const eventTickets = eventTicketsData?.data || []
 
     const ticketsByTier = React.useMemo(
-        () => Object.groupBy(eventTicketsData?.data ?? [], (t) => t.tier_id),
-        [eventTicketsData]
+        () => Object.groupBy(eventTickets ?? [], (t) => t.tier_id),
+        [eventTickets]
     )
 
-    console.log("eventTickets", eventTickets)
-    console.log("eventTiticketsByTierckets", ticketsByTier)
+    console.log("eventTiticketsByTierckets", ticketsByTier, data?.data?.tiers)
 
     if (isPending) {
         return <div>
@@ -72,7 +71,7 @@ function EventDetailPage() {
                 </div>
             </div>
 
-            <div className='mt-8'>
+            <div className='mt-8 space-y-8'>
                 {event.tiers.map((tier) => (
                     <TicketTierSeats
                         key={tier.id}
