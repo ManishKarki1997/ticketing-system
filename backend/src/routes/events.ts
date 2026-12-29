@@ -5,9 +5,7 @@ export const eventsRouter = Router()
 const PAGE_SIZE = 10;
 
 eventsRouter.get("/", async (req: Request, res: Response) => {
-    const cursor = typeof req.query.cursor === 'string' ? JSON.parse(req.query.cursor) : null;
-    const startsAt = cursor?.startsAt ?? null;
-    const id = cursor?.id ?? null;
+    const { startsAt, id } = req.query
 
     const { rows } = await pool.query(
         `

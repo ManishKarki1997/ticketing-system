@@ -29,7 +29,7 @@ function EventsList() {
         fetchNextPage
     } = useInfiniteQuery({
         queryKey: ['events'],
-        queryFn: () => api<EventsPage>('/events'),
+        queryFn: ({ pageParam }) => api<EventsPage>(pageParam ? `/events?${new URLSearchParams(pageParam)}` : '/events'),
         initialPageParam: null as EventCursor | null,
         getNextPageParam: (lastPage) => lastPage.nextCursor
     })
