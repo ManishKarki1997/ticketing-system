@@ -2,12 +2,32 @@ import Countdown from "@/components/countdown";
 import TicketPicker from "@/components/tickets/ticket-picker";
 import TicketTierSeats from "@/components/tickets/ticket-tier-seats";
 import { Button } from "@/components/ui/button";
+import { STATUS_COLORS } from "@/constants/constants";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/date";
 import type { EventDetail, EventTickets } from "@/types/types";
 import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { Link, useParams } from "react-router";
+
+function Legend() {
+    return <div className="flex items-start justify-start gap-6">
+        <div className='flex items-center justify-center gap-2'>
+            <div className={cn("h-8 w-8 border border-border rounded-lg  hover:shadow-lg", STATUS_COLORS["available"])} />
+            <p>Available</p>
+        </div>
+        <div className='flex items-center justify-center gap-2'>
+            <div className={cn("h-8 w-8 border border-border rounded-lg  hover:shadow-lg", STATUS_COLORS["reserved"])} />
+            <p>Reserved</p>
+        </div>
+        <div className='flex items-center justify-center gap-2'>
+            <div className={cn("h-8 w-8 border border-border rounded-lg  hover:shadow-lg", STATUS_COLORS["booked"])} />
+            <p>Booked</p>
+        </div>
+    </div>
+
+}
 
 function EventDetailPage() {
     const [isPickerOpen, setIsPickerOpen] = React.useState(false);
@@ -63,13 +83,14 @@ function EventDetailPage() {
 
     return (
         <div>
-            <div className="w-full flex items-center justify-between flex-wrap gap-4 sticky bg-background top-14 py-2 left-0 z-1">
+            <div className="w-full flex items-center justify-between flex-wrap gap-4 sticky bg-background top-14 py-4 left-0 z-1">
                 <div>
                     <h3 className="text-lg font-semibold">{event?.name}</h3>
                     <p className="text-sm text-muted-foreground font-medium">
                         {formatDate(event.starts_at)}
                     </p>
-                    <p className="text-muted-foreground">{event?.description}</p>
+                    <p className="text-muted-foreground mb-1">{event?.description}</p>
+                    <Legend />
                 </div>
                 <div className="">
                     <p>{event?.venue_name}</p>
@@ -85,6 +106,7 @@ function EventDetailPage() {
                     </Button>
                 </div>
             </div>
+
 
             <div className="mt-8 space-y-8">
                 {event.tiers.map((tier) => (

@@ -121,13 +121,13 @@ function BookingPayment() {
     const booking = data?.data;
 
     return (
-        <div className="mx-auto max-w-lg space-y-6">
+        <div className="mx-auto max-w-6xl space-y-6">
             <div className="flex items-start justify-between gap-4">
                 <div>
                     <h3 className="text-lg font-semibold">{booking.event_name}</h3>
                     <p className="text-sm text-muted-foreground">Booking {booking.id}</p>
                 </div>
-                <span className="rounded-full border px-3 py-1 text-sm capitalize">
+                <span className="rounded-full border px-3 py-1 text-sm capitalize font-semibold">
                     {booking.status.replace("_", " ")}
                 </span>
             </div>
@@ -145,12 +145,12 @@ function BookingPayment() {
                     )}
                 </>
             }
-            <div className="rounded-lg border">
-                <ul className="divide-y">
+            <div className="rounded-lg">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                     {booking.tickets.map((ticket) => (
-                        <li
+                        <div
                             key={ticket.label}
-                            className="flex items-center justify-between px-4 py-3"
+                            className="flex items-center justify-between px-4 py-3 border rounded-lg"
                         >
                             <div>
                                 <p className="font-medium">{ticket.label}</p>
@@ -159,9 +159,9 @@ function BookingPayment() {
                                 </p>
                             </div>
                             <p>{formatUsd(ticket.price_in_cents)}</p>
-                        </li>
+                        </div>
                     ))}
-                </ul>
+                </div>
 
                 <div className="flex items-center justify-between border-t px-4 py-3 font-semibold">
                     <p>Total ({booking.tickets.length} tickets)</p>

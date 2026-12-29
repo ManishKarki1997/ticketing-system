@@ -87,7 +87,7 @@ function EventsList() {
 
                             <div>
                                 <p className='text-sm text-muted-foreground'>{formatDate(event.starts_at)}</p>
-                                <Countdown to={event.starts_at} className='text-primary' />
+                                <Countdown to={event.starts_at} className='text-primary font-medium' />
                             </div>
                         </div>
                     </div>
