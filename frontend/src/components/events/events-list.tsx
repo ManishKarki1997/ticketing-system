@@ -6,6 +6,7 @@ import React from 'react';
 import { useInView } from "react-intersection-observer";
 import Countdown from '../countdown';
 import { formatDate } from '@/lib/date';
+import { Link, useNavigate } from 'react-router';
 
 const Loader = () => {
     return <div
@@ -16,6 +17,7 @@ const Loader = () => {
 }
 
 function EventsList() {
+    const navigate = useNavigate()
     const { ref: loadMoreContainerRef, inView } = useInView({
         threshold: 0,
     });
@@ -64,11 +66,20 @@ function EventsList() {
                 const event = events[virtualItem.index]
                 return event?.id ? (
                     <div
+                        role="none"
                         className='absolute top-0 left-0 w-full z-1 cursor-pointer border border-border rounded-lg px-4 py-4'
                         key={virtualItem.key}
                         style={{
                             height: `${virtualItem.size}px`,
                             transform: `translateY(${virtualItem.start}px)`,
+                        }}
+                        onClick={e => {
+                            // if we're just selecting something, don't trigger the navigation
+                            if (window.getSelection()?.toString()) {
+                                return
+                            }
+
+                            navigate(`/events/${event.id}`)
                         }}
                     >
                         <div className=' flex items-center justify-between'>
