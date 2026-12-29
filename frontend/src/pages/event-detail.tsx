@@ -4,7 +4,7 @@ import TicketTierSeats from "@/components/tickets/ticket-tier-seats";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/date";
-import type { EventDetail } from "@/types/types";
+import type { EventDetail, EventTickets } from "@/types/types";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { Link, useParams } from "react-router";
@@ -24,8 +24,9 @@ function EventDetailPage() {
         // error: eventTicketSeError
     } = useQuery({
         queryKey: ["events", { eventId }, "tickets"],
-        queryFn: () => api<EventDetail>(`/events/${eventId}/tickets`),
+        queryFn: () => api<EventTickets>(`/events/${eventId}/tickets`),
         enabled: !!data?.data,
+        refetchInterval: 5000 // refetch every 5s
     });
 
     const ticketsByTier = React.useMemo(

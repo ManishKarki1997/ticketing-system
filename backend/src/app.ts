@@ -6,6 +6,7 @@ import { pool } from "./db/db";
 import { eventsRouter } from "./routes/events";
 import { bookingsRouter } from "./routes/bookings";
 import { usersRouter } from "./routes/users";
+import { HTTPError } from "./lib/error";
 
 config();
 
@@ -41,10 +42,15 @@ app.use("/api/v1/users", usersRouter)
 
 const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   console.error(error);
+  if (error instanceof HTTPError) {
+    return res.status(error.status).json({ message: error?.message || "Something went wrong" });
+  }
+
   if (res.headersSent) {
     return next(error);
   }
-  res.status(500).json({ message: error?.message || "Internal server error" });
+
+  res.status(500).json({ message: "Internal server error" });
 };
 
 app.use(errorHandler);

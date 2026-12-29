@@ -94,7 +94,7 @@ function TicketPicker({ isOpen, onClose, tiers, eventId }: Props) {
             },
             body: JSON.stringify(input)
         }),
-        onSuccess: () => {
+        onSettled: () => {
             queryClient.invalidateQueries({
                 queryKey: ["events", { eventId }, "tickets"],
             })
@@ -122,7 +122,8 @@ function TicketPicker({ isOpen, onClose, tiers, eventId }: Props) {
             const items = Object.entries(state).map(([tierId, quantity]) => ({
                 tierId,
                 quantity,
-            }));
+            }))
+                .filter(item => item.quantity > 0)
 
             await reserveMutation.mutateAsync({
                 idempotencyKey,

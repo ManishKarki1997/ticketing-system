@@ -1,7 +1,11 @@
 import { Request, Response, Router } from "express";
 import { pool } from "..//db/db";
+import { HTTPError } from "../lib/error";
 
 export const bookingsRouter = Router();
+
+// const TICKET_RESERVE_DURATION = '10 minutes'
+const TICKET_RESERVE_DURATION = '30 seconds' // testing purpose
 
 bookingsRouter.post("/reserve", async (req: Request, res: Response) => {
     const input = req.body as {
@@ -11,21 +15,12 @@ bookingsRouter.post("/reserve", async (req: Request, res: Response) => {
         items: { tierId: string; quantity: number }[];
     };
 
-    let isItemsValid = true;
 
-    if (input.items.length === 0) {
-        isItemsValid = false;
-    }
-
-    if (input.items.some((item) => item.quantity < 0)) {
-        isItemsValid = false;
-    }
-
-    if (!isItemsValid) {
-        return res.json({
-            message: "Invalid items",
-            data: null,
-        });
+    if (
+        !input.items.length
+        || input.items.some(item => !Number.isInteger(item.quantity) || item.quantity < 1)
+    ) {
+        throw new HTTPError(400, "Invalid items")
     }
 
     const client = await pool.connect();
@@ -44,14 +39,14 @@ bookingsRouter.post("/reserve", async (req: Request, res: Response) => {
         const totalPrice = input.items.reduce((acc, item) => {
             const tier = eventTiers.find((t) => t.id === item.tierId);
             if (!tier) {
-                throw new Error("Invalid tier provided");
+                throw new HTTPError(400, "Invalid tier provided");
             }
 
             return tier.price_in_cents * item.quantity + acc;
         }, 0);
 
         // create a booking as status of "pending"
-        const { rows: created } = await client.query(
+        const { rows: bookings } = await client.query(
             `
             INSERT INTO bookings
             (user_id,event_id,status,total_cents,idempotency_key)
@@ -68,9 +63,11 @@ bookingsRouter.post("/reserve", async (req: Request, res: Response) => {
             ],
         );
 
+        const newBooking = bookings[0]
+
         // meaning there's already existing booking for that user+idempotency key
         // so just fetch those and return it, no need to rebook again
-        if (!created[0]) {
+        if (!newBooking) {
             const { rows: existing } = await client.query(
                 `
                 SELECT * 
@@ -104,23 +101,23 @@ bookingsRouter.post("/reserve", async (req: Request, res: Response) => {
             );
 
             if (tickets.length < item.quantity) {
-                throw new Error(`Not enough tickets available`);
+                throw new HTTPError(409, `Not enough tickets available`);
             }
 
             await client.query(
                 `
                 UPDATE tickets
-                -- SET status='reserved', booking_id=$1, reserved_until = now() + interval '10 minutes'
-                SET status='reserved', booking_id=$1, reserved_until = now() + interval '30 seconds'
-                WHERE id = ANY($2)
+                SET status='reserved', booking_id=$1, reserved_until = now() + $2::interval
+                WHERE id = ANY($3)
             `,
-                [created[0].id, tickets.map((t) => t.id)],
+                [newBooking.id, TICKET_RESERVE_DURATION, tickets.map((t) => t.id)],
             );
         }
 
         await client.query("COMMIT");
         res.json({
             message: "Tickets reserved successfully",
+            data: newBooking
         });
     } catch (error) {
         await client.query("ROLLBACK");
