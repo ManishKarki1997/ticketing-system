@@ -4,6 +4,8 @@ import { pool } from '../db/db';
 export const eventsRouter = Router()
 const PAGE_SIZE = 10;
 
+const eventTicketscache = new Map<string, { expires: number; rows: Promise<unknown[]> }>();
+
 eventsRouter.get("/", async (req: Request, res: Response) => {
     const { startsAt, id } = req.query
 
@@ -61,10 +63,7 @@ eventsRouter.get("/:eventId", async (req: Request, res: Response) => {
     })
 })
 
-eventsRouter.get("/:eventId/tickets", async (req: Request, res: Response) => {
-    const { eventId } = req.params
-
-    const { rows } = await pool.query(`
+const LIST_EVENT_TICKETS_SQL = `
             SELECT 
                 tiers.id as tier_id,
                 tiers.name as tier_name,
@@ -80,10 +79,32 @@ eventsRouter.get("/:eventId/tickets", async (req: Request, res: Response) => {
             JOIN tiers on tiers.id = tickets.tier_id
             WHERE tiers.event_id = $1
             ORDER BY tiers.price_in_cents DESC, tickets.label
-        `, [eventId])
+        `
+
+
+eventsRouter.get("/:eventId/tickets", async (req: Request, res: Response) => {
+    const { eventId } = req.params
+
+    let hit = eventTicketscache.get(String(eventId))
+
+    // if nothing cached for this event or cached but expired (more than 1 second old)
+    if (!hit || hit.expires <= Date.now()) {
+        // we're not awaiting here purposely. we're caching the promise itself
+        const rows = pool.query(LIST_EVENT_TICKETS_SQL, [eventId]).then(r => r.rows)
+
+        // in case the promise throws an error, clear the cache for this eventId so that next request retries again
+        rows.catch(() => eventTicketscache.delete(String(eventId)))
+
+        // save it before awaiting the promise so that future requests that ask for same data share the promise
+        hit = { expires: Date.now() + 1000, rows }
+        eventTicketscache.set(String(eventId), hit)
+    }
 
     res.json({
         message: "Event tickets fetched successfully",
-        data: rows
+        // only here do we await the data
+        // if its the first request or request within 1s, it awaits the same promise
+        // if the promise had already resolved by now, it gets the result almost instantly
+        data: await hit.rows
     })
 })

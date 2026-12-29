@@ -12,3 +12,6 @@ export const pool = new Pool({
     maxLifetimeSeconds: 60,
 })
 
+pool.on("error", err => {
+    console.log("DB error ", err)
+})

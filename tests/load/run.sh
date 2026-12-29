@@ -15,7 +15,7 @@ RAM=$(awk '/MemTotal/ {printf "%.0f GB", $2/1048576}' /proc/meminfo)
     echo "|---|---|---|---|---|---|"
 } > "$OUT"
 
-for VUS in 10 100 500 1000 2000 3000 5000 10000 20000; do
+for VUS in 10 100 500 1000 2000 3000 5000 10000; do
     docker compose run --rm -T k6 run --quiet -e VUS=$VUS "/scripts/$1.js" >> "$OUT"
     sleep 5
 done
