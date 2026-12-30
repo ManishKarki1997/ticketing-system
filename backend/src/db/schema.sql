@@ -44,3 +44,5 @@ CREATE TABLE IF NOT EXISTS tickets (
   booking_id uuid REFERENCES bookings(id),
   UNIQUE (tier_id, label)
 );
+
+CREATE INDEX IF NOT EXISTS tickets_booking_idx ON tickets (booking_id);
