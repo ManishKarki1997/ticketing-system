@@ -92,6 +92,16 @@ const ticketStatuses = async (event: TestEvent) => {
     return rows.map((r) => r.status);
 };
 
+// simulate payment api
+const pay = (bookingId: string, outcome: "success" | "failure") =>
+    post(`/bookings/${bookingId}/pay`, { userId, bookingId, outcome });
+
+// returns status for a booking
+const bookingStatus = async (bookingId: string) => {
+    const { rows } = await pool.query("SELECT status FROM bookings WHERE id = $1", [bookingId]);
+    return rows[0].status;
+};
+
 // Reserve
 test("100 people want the same ticket, only one gets it", async () => {
     // exactly one ticket for the event
@@ -120,4 +130,24 @@ test("same request sent 10 times creates one booking", async () => {
 
     // ensure two tickets are reserved for the booking
     expect((await ticketStatuses(event)).filter(s => s === 'reserved')).toHaveLength(2)
+})
+
+
+// Payment
+test("clicking pay 5 times at once only charges one time", async () => {
+    const event = await createEvent(2);
+
+    // reserve the two tickets for that event
+    const bookingId = (await (reserve(event, 2))).body.data.id;
+
+    const results = await Promise.all(Array.from({ length: 5 }).map(() => {
+        return pay(bookingId, "success")
+    }))
+
+    // only one request reached the payment, the other four were refused
+    expect(results.filter(r => r.status === 200)).toHaveLength(1)
+    expect(await bookingStatus(bookingId)).toBe("confirmed")
+
+    // for both tickets, their statuses are 'booked'
+    expect(await (ticketStatuses(event))).toEqual(['booked', 'booked'])
 })

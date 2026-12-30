@@ -20,6 +20,8 @@ Please make sure you have Docker installed
  docker compose up --build
  ```
 
+ Keep it running, and open a second terminal in the same folder for the next step.
+
 3. Create the tables then seed them
 
 ```bash
@@ -70,7 +72,7 @@ One booking can have many tickets but the total amount, payment status and the i
 
 
 ### How double booking is prevented
-The problem is when a ticket is available but two or more people are trying to claim it. In a typical system, each of their request checks that the ticket is free and claims it.  Person A's request might be processed first and then Person B's. In both cases they will assume both got the ticket. 
+The problem is when a ticket is available but two or more people are trying to claim it. If we first check that the ticket is free and only then claim it, both Person A's and Person B's requests can see it as free before either of them has claimed it. Then both of them claim it, and both think that they got the ticket.
 
 1. Lock the rows during the check
 ```sql
@@ -261,7 +263,25 @@ Keep a second standby copy which gets every write before we tell the user that i
 We need one more copy of the database in another region. The copy could be a little behind because its far away. If we switch to it, the last few seconds of bookings could be missing and those tickets could be sold again. We could check with the payment provider's records before opening the event sale again. With multi region approach though, we need to make sure only one region processes the booking.
 
 
+### Testing
+The tests are in `backend/tests` and use `vitest`. While the app is running, run 
+
+```bash
+docker compose exec backend npm test
+```
+
+They send real requests to the running API and use the real database, instead of mocking the database since that would defeat the purpose as we're trying to test the locks and unique constraints.
+
+I only wrote tests for the cases which are the most serious and which we cannot check, as easily, by clicking around in the browser.
+
+- 100 people try to reserve the last ticket at the same time, only one of them gets it
+- the same reserve request is sent 10 times, and only one booking is created. 
+- pay is clicked 5 times at the same time, and only one request goes through to the payment
+
+Every run creates its own user and events and deletes them so that the seeded data is not changed.
+
+To make sure that the test really works, I removed FOR UPDATE SKIP LOCKED in bookings.ts and ran it again. This time 18 people got the same ticket, and the test failed with "AssertionError: expected [ …(18) ] to have a length of 1 but got 18".
+
 ### Known Limitations
 - If the server crashes in the middle of payment, the booking stays in **processing**. The ticket becomes free again after 10 minutes. In production, a background job would check whether there are rows that need refunds, check with payment provider  and provide refund accordingly.
 - There is no limit on how many tickets a user can reserve so one person could theoretically reserve and book all tickets for an event. We could add a limit per user.
-- There are no test cases written yet. Ideally I would write test cases for the most important cases.
