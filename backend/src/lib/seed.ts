@@ -123,4 +123,4 @@ export const seedDb = async () => {
     }
 }
 
-seedDb()
+seedDb().finally(() => pool.end())

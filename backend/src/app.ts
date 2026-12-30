@@ -41,11 +41,11 @@ app.use("/api/v1/bookings", bookingsRouter)
 app.use("/api/v1/users", usersRouter)
 
 const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
-  console.error(error);
   if (error instanceof HTTPError) {
     return res.status(error.status).json({ message: error?.message || "Something went wrong" });
   }
 
+  console.error(error);
   if (res.headersSent) {
     return next(error);
   }
