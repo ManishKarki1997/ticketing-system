@@ -30,7 +30,7 @@ services:
         condition: service_healthy
 
   db:
-    image: postgres
+    image: postgres:18
     restart: always
     shm_size: 128mb
     environment:

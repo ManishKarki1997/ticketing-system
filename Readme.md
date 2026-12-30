@@ -17,14 +17,14 @@ Please make sure you have Docker installed
 
 2. Start the system with 
  ```bash
- docker compose up -d --build
+ docker compose up --build
  ```
 
 3. Create the tables then seed them
 
 ```bash
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backend/src/db/schema.sql
- docker compose exec backend npm run seed
+docker compose exec backend npm run seed
 ```
 
 4. Open http://localhost:5173/events

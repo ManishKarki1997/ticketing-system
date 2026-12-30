@@ -1,11 +1,11 @@
 CREATE TABLE IF NOT EXISTS users (
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
   name text NOT NULL,
   email text NOT NULL UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS events (
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
   name text NOT NULL,
   description text,
   venue_name text NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS events (
 );
 
 CREATE TABLE IF NOT EXISTS tiers (
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
   event_id uuid NOT NULL REFERENCES events(id),
   name text NOT NULL,
   price_in_cents int NOT NULL CHECK (price_in_cents >= 0),
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS tiers (
 );
 
 CREATE TABLE IF NOT EXISTS bookings (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
   user_id uuid NOT NULL REFERENCES users(id),
   event_id uuid NOT NULL REFERENCES events(id),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 );
 
 CREATE TABLE IF NOT EXISTS tickets (
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
   tier_id uuid NOT NULL REFERENCES tiers(id),
   label text NOT NULL,
   status text NOT NULL DEFAULT 'available'
