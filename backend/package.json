@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "tsx watch src/app.ts",
     "seed": "tsx src/lib/seed.ts",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },
@@ -20,9 +21,10 @@
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
     "pg": "^8.23.1",
+    "tsx": "^4",
     "uuid": "^14.0.3",
-    "zod": "^4.6.7",
-    "tsx": "^4"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/compression": "^1.8.1",

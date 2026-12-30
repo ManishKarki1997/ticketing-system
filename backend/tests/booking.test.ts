@@ -1,0 +1,88 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { pool } from "../src/db/db";
+
+
+const API = process.env.API_URL ?? "http://localhost:5174/api/v1";
+
+// constant user id
+const userId = randomUUID();
+
+
+beforeAll(async () => {
+    // create a user on each test
+    await pool.query("INSERT INTO users (id, name, email) VALUES ($1, 'Test user', $2)", [
+        userId,
+        `${userId}@test.local`,
+    ]);
+});
+
+afterAll(async () => {
+    await pool.query("DELETE FROM users WHERE id = $1", [userId]);
+    await pool.end();
+});
+
+type TestEvent = Awaited<ReturnType<typeof createEvent>>;
+
+
+async function post(path: string, body: unknown) {
+    const res = await fetch(`${API}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+}
+
+
+async function createEvent(ticketCount: number) {
+    const eventId = randomUUID();
+    const tierId = randomUUID();
+
+    await pool.query(
+        `INSERT INTO events (id, name, venue_name, venue_timezone, starts_at)
+         VALUES ($1, 'Test event', 'Test venue', 'UTC', now() + interval '30 days')`,
+        [eventId],
+    );
+
+    await pool.query(
+        "INSERT INTO tiers (id, event_id, name, price_in_cents) VALUES ($1, $2, 'VIP', 10000)",
+        [tierId, eventId],
+    );
+
+    for (let i = 1; i <= ticketCount; i++) {
+        await pool.query("INSERT INTO tickets (id, tier_id, label) VALUES ($1, $2, $3)", [
+            randomUUID(),
+            tierId,
+            `V-${i}`,
+        ]);
+    }
+    return { eventId, tierId };
+}
+
+const reserve = (event: TestEvent, quantity: number, idempotencyKey: string = randomUUID()) =>
+    post("/bookings/reserve", {
+        userId,
+        eventId: event.eventId,
+        idempotencyKey,
+        items: [{ tierId: event.tierId, quantity }],
+    });
+
+const bookingCount = async (event: TestEvent) => {
+    const { rows } = await pool.query("SELECT id FROM bookings WHERE event_id = $1", [event.eventId]);
+    return rows.length;
+}
+
+// Reserve
+test("100 people want the same ticket, only one gets it", async () => {
+    // exactly one ticket for the event
+    const event = await createEvent(1)
+
+    const results = await Promise.all(Array.from({ length: 100 }).map(() => {
+        return reserve(event, 1)
+    }))
+
+    expect(results.filter(r => r.status < 300)).toHaveLength(1) // only one get the success status (200 or 201)
+    expect(results.filter(r => r.status === 409)).toHaveLength(99) // the rest get 409 error
+    expect(await bookingCount(event)).toBe(1)
+})
