@@ -86,6 +86,12 @@ const bookingCount = async (event: TestEvent) => {
     return rows.length;
 }
 
+// returns the statuses of a ticket for a tier
+const ticketStatuses = async (event: TestEvent) => {
+    const { rows } = await pool.query("SELECT status FROM tickets WHERE tier_id = $1", [event.tierId]);
+    return rows.map((r) => r.status);
+};
+
 // Reserve
 test("100 people want the same ticket, only one gets it", async () => {
     // exactly one ticket for the event
@@ -98,4 +104,20 @@ test("100 people want the same ticket, only one gets it", async () => {
     expect(results.filter(r => r.status < 300)).toHaveLength(1) // only one get the success status (200 or 201)
     expect(results.filter(r => r.status === 409)).toHaveLength(99) // the rest get 409 error
     expect(await bookingCount(event)).toBe(1)
+})
+
+test("same request sent 10 times creates one booking", async () => {
+    const event = await createEvent(10)
+    const key = randomUUID();
+
+    const results = await Promise.all(Array.from({ length: 10 }).map(() => {
+        // 2 tickets are reserved for the event
+        return reserve(event, 2, key)
+    }))
+
+    // only one unique booking ids
+    expect(new Set(results.map(r => r.body.data.id)).size).toBe(1)
+
+    // ensure two tickets are reserved for the booking
+    expect((await ticketStatuses(event)).filter(s => s === 'reserved')).toHaveLength(2)
 })
