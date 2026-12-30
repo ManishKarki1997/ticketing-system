@@ -8,6 +8,9 @@ const API = process.env.API_URL ?? "http://localhost:5174/api/v1";
 // constant user id
 const userId = randomUUID();
 
+// holding the events created so that we can delete it
+// otherwise we can't delete user (in afterAll) since there might be bookings that reference this userId
+const eventIds: string[] = [];
 
 beforeAll(async () => {
     // create a user on each test
@@ -18,6 +21,13 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+    await pool.query(
+        "DELETE FROM tickets WHERE tier_id IN (SELECT id FROM tiers WHERE event_id = ANY($1))",
+        [eventIds],
+    );
+    await pool.query("DELETE FROM bookings WHERE event_id = ANY($1)", [eventIds]);
+    await pool.query("DELETE FROM tiers WHERE event_id = ANY($1)", [eventIds]);
+    await pool.query("DELETE FROM events WHERE id = ANY($1)", [eventIds]);
     await pool.query("DELETE FROM users WHERE id = $1", [userId]);
     await pool.end();
 });
@@ -39,6 +49,8 @@ async function createEvent(ticketCount: number) {
     const eventId = randomUUID();
     const tierId = randomUUID();
 
+    eventIds.push(eventId);
+
     await pool.query(
         `INSERT INTO events (id, name, venue_name, venue_timezone, starts_at)
          VALUES ($1, 'Test event', 'Test venue', 'UTC', now() + interval '30 days')`,
@@ -57,6 +69,7 @@ async function createEvent(ticketCount: number) {
             `V-${i}`,
         ]);
     }
+
     return { eventId, tierId };
 }
 
