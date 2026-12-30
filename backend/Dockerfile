@@ -1,11 +1,11 @@
-FROM oven/bun:1 AS base
+FROM node:24-slim
 
 WORKDIR /app
 
 COPY package*.json ./
-RUN bun install
+RUN npm install
 COPY src ./src
 
 EXPOSE 8080
 
-CMD [ "bun", "run", "dev" ]
+CMD [ "npm", "run", "dev" ]

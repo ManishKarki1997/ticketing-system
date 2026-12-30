@@ -18,7 +18,7 @@ RAM=$(awk '/MemTotal/ {printf "%.0f GB", $2/1048576}' /proc/meminfo)
 for VUS in 10 100 500 1000 2000 3000 5000 10000; do
     if [ -n "$RESEED" ]; then
         echo "Reseeding..."
-        docker compose exec -T backend bun run seed > /dev/null
+        docker compose exec -T backend npm run seed > /dev/null
     fi
     echo "Running $1 with $VUS users..."
     docker compose run --rm -T k6 run --quiet -e VUS=$VUS "/scripts/$1.js" >> "$OUT"

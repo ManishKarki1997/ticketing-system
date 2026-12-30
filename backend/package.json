@@ -5,12 +5,11 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "serve": "node dist/app.js",
-    "dev": "bun --watch src/app.ts",
-    "build": "tsc",
+    "dev": "tsx watch src/app.ts",
+    "seed": "tsx src/lib/seed.ts",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf dist",
-    "seed": "bun src/lib/seed.ts"
+    "clean": "rm -rf dist"
   },
   "keywords": [],
   "author": "",
@@ -23,7 +22,8 @@
     "express": "^5.1.0",
     "pg": "^8.23.1",
     "uuid": "^14.0.3",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "tsx": "^4"
   },
   "devDependencies": {
     "@types/compression": "^1.8.1",
